@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="交互式 Bézier 曲线与旋转曲面实验室：从控制点生成三维花瓶。" />
+    <title>FORM — Bézier 曲线造物实验室</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="FORM 首页">
+          <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M7 30C9 6 31 34 33 10" />
+            <circle cx="7" cy="30" r="3" />
+            <circle cx="33" cy="10" r="3" />
+          </svg>
+          <span class="brand-name">FORM<span>曲线造物实验室</span></span>
+        </a>
+        <div class="topbar-meta">
+          <span class="course-tag">CH.11 · 参数曲线与曲面</span>
+          <span class="live-tag"><i></i> WEBGL 2.0</span>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div>
+            <p class="eyebrow">INTERACTIVE GEOMETRY STUDIO</p>
+            <h1>从一条曲线，<br /><span>生长出形体。</span></h1>
+            <p class="hero-copy">拖动控制点，观察二维 Bézier 曲线如何旋转成三维花瓶。<br />每一次修改，都是看得见的几何。</p>
+          </div>
+          <div class="hero-flow" aria-label="建模流程">
+            <span>控制点</span><b>→</b><span>参数曲线</span><b>→</b><span>旋转曲面</span>
+          </div>
+        </section>
+
+        <section class="workspace">
+          <article class="panel editor-panel">
+            <header class="panel-header">
+              <div class="panel-title">
+                <span class="step-number">01</span>
+                <div><h2>设计轮廓曲线</h2><p>PROFILE CURVE · 二维编辑</p></div>
+              </div>
+              <button id="reset-button" class="text-button" type="button">重置花瓶</button>
+            </header>
+
+            <div class="editor-toolbar">
+              <div class="segment-switch" role="group" aria-label="当前编辑曲线">
+                <button id="segment-a" class="active" type="button"><i class="dot dot-a"></i>曲线 A · 下段</button>
+                <button id="segment-b" type="button"><i class="dot dot-b"></i>曲线 B · 上段</button>
+              </div>
+              <span class="editor-tip">端点固定连接</span>
+            </div>
+
+            <div class="profile-wrap">
+              <canvas id="profile-canvas" aria-label="Bézier 曲线编辑器，可拖动控制点"></canvas>
+              <span class="axis-name axis-y">高度 y</span>
+              <span class="axis-name axis-r">半径 r</span>
+              <div class="canvas-hint"><span class="mouse-icon"></span>拖动圆点改变形状</div>
+            </div>
+
+            <div class="point-actions">
+              <button id="add-point" class="action-button" type="button"><span>＋</span>添加控制点</button>
+              <button id="remove-point" class="action-button" type="button" disabled><span>−</span>删除选中点</button>
+              <button id="make-c1" class="action-button accent-button" type="button"><span>◇</span>调整为 C1</button>
+            </div>
+            <div class="editor-meta">
+              <span id="selection-info">当前：曲线 A · 4 个控制点</span>
+              <span id="continuity-badge" class="continuity-badge">接缝：仅 C0</span>
+            </div>
+          </article>
+
+          <article class="panel viewer-panel">
+            <header class="panel-header">
+              <div class="panel-title">
+                <span class="step-number">02</span>
+                <div><h2>旋转生成形体</h2><p>SURFACE OF REVOLUTION · 三维预览</p></div>
+              </div>
+              <span id="geometry-status" class="sync-status"><i></i>实时同步</span>
+            </header>
+
+            <div class="viewer-stage">
+              <canvas id="gl-canvas" aria-label="可旋转的三维花瓶"></canvas>
+              <div id="webgl-error" class="webgl-error" hidden>
+                <strong>当前浏览器无法启动 WebGL 2.0</strong>
+                <span>请使用新版 Chrome 或 Edge，并开启硬件加速。</span>
+              </div>
+              <div class="object-label"><span>REVOLVED OBJECT</span><strong id="object-name">VASE / 001</strong></div>
+              <div class="view-hint">拖拽旋转 · 滚轮缩放</div>
+            </div>
+
+            <div class="viewer-controls">
+              <label class="toggle-control"><input id="auto-rotate" type="checkbox" checked /><span class="toggle-track"></span>自动旋转</label>
+              <label class="toggle-control"><input id="wireframe" type="checkbox" /><span class="toggle-track"></span>线框模式</label>
+              <span class="mesh-stats"><b id="vertex-count">—</b> 顶点 <i>/</i> <b id="triangle-count">—</b> 三角形</span>
+            </div>
+          </article>
+        </section>
+
+        <section class="control-deck">
+          <article class="control-card algorithm-card">
+            <div class="control-heading"><span class="control-index">A</span><div><h3>曲线求值算法</h3><p>同一曲线，两种数学表达</p></div></div>
+            <div class="method-switch" role="group" aria-label="曲线求值算法">
+              <button class="method-button" data-method="deCasteljau" type="button">de Casteljau</button>
+              <button class="method-button" data-method="bernstein" type="button">Bernstein</button>
+              <button class="method-button active" data-method="compare" type="button">双重对比</button>
+            </div>
+            <p id="algorithm-description" class="control-description">同时绘制两种结果；虚线重合且误差接近零，可相互验证实现。</p>
+          </article>
+
+          <article class="control-card sampling-card">
+            <div class="control-heading"><span class="control-index">B</span><div><h3>曲线细分精度</h3><p>每段曲线的采样间隔数量</p></div></div>
+            <div class="range-heading"><span>较稀疏</span><output id="subdivision-value" for="subdivisions">28 段</output><span>较光滑</span></div>
+            <input id="subdivisions" type="range" min="4" max="64" value="28" step="1" />
+            <div class="sample-scale"><span>4</span><span>16</span><span>32</span><span>48</span><span>64</span></div>
+          </article>
+
+          <article class="control-card validation-card">
+            <div class="control-heading"><span class="control-index">C</span><div><h3>实时验证</h3><p>用数据检查算法与几何</p></div></div>
+            <div class="error-reading"><span>两种算法最大偏差</span><strong id="error-value">0</strong></div>
+            <div class="validation-foot"><span class="validation-ok"><i></i>结果一致</span><span>浮点误差阈值 10⁻⁶</span></div>
+          </article>
+        </section>
+
+        <section class="principles">
+          <div class="principle-intro"><span>答辩讲解线索</span><h2>看懂这三步，就理解了整个项目。</h2></div>
+          <article><span class="principle-number">01</span><h3>控制点牵引曲线</h3><p>de Casteljau 反复线性插值；Bernstein 将控制点按基函数加权。二者数学等价。</p></article>
+          <article><span class="principle-number">02</span><h3>轮廓绕轴旋转</h3><p>将曲线点视为半径 r 和高度 y，令 x = r cosθ、z = r sinθ，再连接成三角网格。</p></article>
+          <article><span class="principle-number">03</span><h3>法线带来明暗</h3><p>对三角形两边做叉积并累计平均，得到平滑顶点法线，最后使用 Blinn–Phong 光照。</p></article>
+        </section>
+      </main>
+
+      <footer><span>FORM / BÉZIER MODELING LAB</span><span>原生 JavaScript · Canvas 2D · WebGL 2.0</span></footer>
+    </div>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
